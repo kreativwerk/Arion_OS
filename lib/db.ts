@@ -579,6 +579,30 @@ function postfachStatements(dialect: "sqlite" | "postgres", ID: string, NOW: str
       created_at TEXT DEFAULT ${NOW},
       updated_at TEXT DEFAULT ${NOW}
     )`,
+    // Postfach-Regeln: automatische Mails in Ordner verschieben / als Kopie weiterleiten (lib/postfach-regeln.ts)
+    `CREATE TABLE IF NOT EXISTS postfach_regeln (
+      ${ID}, ${WS},
+      name TEXT NOT NULL DEFAULT '',
+      konten TEXT NOT NULL DEFAULT '*',
+      von TEXT NOT NULL DEFAULT '',
+      betreff TEXT NOT NULL DEFAULT '',
+      ordner TEXT NOT NULL DEFAULT '',
+      weiterleiten TEXT NOT NULL DEFAULT '',
+      aktiv INTEGER NOT NULL DEFAULT 1,
+      sort INTEGER NOT NULL DEFAULT 100,
+      created_at TEXT DEFAULT ${NOW}
+    )`,
+    // Was eine Regel schon getan hat – verhindert doppeltes Weiterleiten
+    `CREATE TABLE IF NOT EXISTS postfach_regel_log (
+      ${ID},
+      mail_id INTEGER NOT NULL,
+      regel_id INTEGER NOT NULL,
+      aktion TEXT NOT NULL,
+      ziel TEXT DEFAULT '',
+      fehler TEXT DEFAULT '',
+      created_at TEXT DEFAULT ${NOW}
+    )`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS postfach_regel_log_uq ON postfach_regel_log (mail_id, regel_id, aktion)`,
     `CREATE UNIQUE INDEX IF NOT EXISTS antwort_wache_msgid_uq ON antwort_wache (message_id)`,
     `CREATE INDEX IF NOT EXISTS antwort_wache_status_idx ON antwort_wache (status, gesendet_am)`,
     `CREATE INDEX IF NOT EXISTS antwort_wache_thread_idx ON antwort_wache (thread_key)`,
@@ -586,7 +610,7 @@ function postfachStatements(dialect: "sqlite" | "postgres", ID: string, NOW: str
 }
 
 /** Postfach-Tabellen – Mailinhalte sind sensibel, öffentliche Supabase-API sperren. */
-const POSTFACH_TABLES = ["mails", "mail_html", "mail_sync", "mail_drafts", "mail_draft_files", "mail_attachment_blobs", "sign_assets", "antwort_wache"];
+const POSTFACH_TABLES = ["mails", "mail_html", "mail_sync", "mail_drafts", "mail_draft_files", "mail_attachment_blobs", "sign_assets", "antwort_wache", "postfach_regeln", "postfach_regel_log"];
 
 /**
  * Buchhaltungs-Modul (siehe docs/BUCHHALTUNG.md):
